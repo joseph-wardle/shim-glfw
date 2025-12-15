@@ -1,6 +1,7 @@
 module;
 
 #define GLFW_INCLUDE_NONE
+#define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
 export module glfw;
@@ -216,6 +217,23 @@ export namespace glfw {
         OpenGLESApiValue  = GLFW_OPENGL_ES_API,
         NoApiValue        = GLFW_NO_API,
     };
+    
+    enum class Error : int {
+        NoError              = GLFW_NO_ERROR,
+        NotInitialized       = GLFW_NOT_INITIALIZED,
+        NoCurrentContext     = GLFW_NO_CURRENT_CONTEXT,
+        InvalidEnum          = GLFW_INVALID_ENUM,
+        InvalidValue         = GLFW_INVALID_VALUE,
+        OutOfMemory          = GLFW_OUT_OF_MEMORY,
+        ApiUnavailable       = GLFW_API_UNAVAILABLE,
+        VersionUnavailable   = GLFW_VERSION_UNAVAILABLE,
+        PlatformError        = GLFW_PLATFORM_ERROR,
+        FormatUnavailable    = GLFW_FORMAT_UNAVAILABLE,
+        NoWindowContext      = GLFW_NO_WINDOW_CONTEXT,
+        CursorUnavailable    = GLFW_CURSOR_UNAVAILABLE,
+        FeatureUnavailable   = GLFW_FEATURE_UNAVAILABLE,
+        FeatureUnimplemented = GLFW_FEATURE_UNIMPLEMENTED,
+    };
 
     inline constexpr int OpenGLCore     = GLFW_OPENGL_CORE_PROFILE;
     inline constexpr int OpenGLCompat   = GLFW_OPENGL_COMPAT_PROFILE;
@@ -233,11 +251,11 @@ export namespace glfw {
     inline void window_hint(const int hint_id, const int value_i) noexcept { glfwWindowHint(hint_id, value_i); }
 
     [[nodiscard]] inline Window* create_window(
-    const int w,
-    const int h,
-    const char* title,
-    Monitor* m = nullptr,
-    Window* share = nullptr
+        const int w,
+        const int h,
+        const char* title,
+        Monitor* m = nullptr,
+        Window* share = nullptr
     ) noexcept {
         return glfwCreateWindow(w, h, title, m, share);
     }
@@ -307,6 +325,115 @@ export namespace glfw {
 
     inline ScrollCallback set_scroll_callback(Window* window, const ScrollCallback cb)  noexcept {
         return glfwSetScrollCallback(window, cb);
+    }
+    
+    // Window title / position / sizing
+    inline void set_window_title(Window* window, const char* title) noexcept {
+        glfwSetWindowTitle(window, title);
+    }
+
+    inline void get_window_pos(Window* window, int* x, int* y) noexcept {
+        glfwGetWindowPos(window, x, y);
+    }
+
+    inline void set_window_pos(Window* window, const int x, const int y) noexcept {
+        glfwSetWindowPos(window, x, y);
+    }
+
+    inline void set_window_size(Window* window, const int w, const int h) noexcept {
+        glfwSetWindowSize(window, w, h);
+    }
+
+    // Window visibility / state
+    inline void iconify_window(Window* window) noexcept { glfwIconifyWindow(window); }
+    inline void restore_window(Window* window) noexcept { glfwRestoreWindow(window); }
+    inline void maximize_window(Window* window) noexcept { glfwMaximizeWindow(window); }
+    inline void show_window(Window* window) noexcept { glfwShowWindow(window); }
+    inline void hide_window(Window* window) noexcept { glfwHideWindow(window); }
+    inline void focus_window(Window* window) noexcept { glfwFocusWindow(window); }
+    inline void request_window_attention(Window* window) noexcept { glfwRequestWindowAttention(window); }
+
+    // Content scale (DPI)
+    inline void get_window_content_scale(Window* window, float* xscale, float* yscale) noexcept {
+        glfwGetWindowContentScale(window, xscale, yscale);
+    }
+
+    // Monitor basics / fullscreen toggling
+    [[nodiscard]] inline Monitor* get_primary_monitor() noexcept {
+        return glfwGetPrimaryMonitor();
+    }
+
+    [[nodiscard]] inline Monitor** get_monitors(int* count) noexcept {
+        return glfwGetMonitors(count);
+    }
+
+    inline void get_monitor_content_scale(Monitor* monitor, float* xscale, float* yscale) noexcept {
+        glfwGetMonitorContentScale(monitor, xscale, yscale);
+    }
+
+    [[nodiscard]] inline Monitor* get_window_monitor(Window* window) noexcept {
+        return glfwGetWindowMonitor(window);
+    }
+
+    inline void set_window_monitor(
+        Window* window,
+        Monitor* monitor,
+        const int xpos,
+        const int ypos,
+        const int width,
+        const int height,
+        const int refresh_rate
+    ) noexcept {
+        glfwSetWindowMonitor(window, monitor, xpos, ypos, width, height, refresh_rate);
+    }
+
+
+    [[nodiscard]] inline bool raw_mouse_motion_supported() noexcept {
+        return glfwRawMouseMotionSupported() == GLFW_TRUE;
+    }
+
+    inline void set_raw_mouse_motion(Window* window, const bool enabled) noexcept {
+        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, enabled ? GLFW_TRUE : GLFW_FALSE);
+    }
+
+    inline void destroy_cursor(Cursor* cursor) noexcept { glfwDestroyCursor(cursor); }
+
+    inline void set_cursor(Window* window, Cursor* cursor) noexcept {
+        glfwSetCursor(window, cursor);
+    }
+
+    // Clipboard
+    inline void set_clipboard_string(Window* window, const char* s) noexcept {
+        glfwSetClipboardString(window, s);
+    }
+
+    [[nodiscard]] inline const char* get_clipboard_string(Window* window) noexcept {
+        return glfwGetClipboardString(window);
+    }
+    
+    [[nodiscard]] inline bool vulkan_supported() noexcept {
+        return glfwVulkanSupported() == GLFW_TRUE;
+    }
+
+    [[nodiscard]] inline const char** get_required_instance_extensions(uint32_t* count) noexcept {
+        return glfwGetRequiredInstanceExtensions(count);
+    }
+
+    [[nodiscard]] inline bool get_physical_device_presentation_support(
+        VkInstance instance,
+        VkPhysicalDevice device,
+        const uint32_t queue_family_index
+    ) noexcept {
+        return glfwGetPhysicalDevicePresentationSupport(instance, device, queue_family_index) == GLFW_TRUE;
+    }
+
+    [[nodiscard]] inline VkResult create_window_surface(
+        VkInstance instance,
+        Window* window,
+        const VkAllocationCallbacks* allocator,
+        VkSurfaceKHR* surface
+    ) noexcept {
+        return glfwCreateWindowSurface(instance, window, allocator, surface);
     }
 
 }
